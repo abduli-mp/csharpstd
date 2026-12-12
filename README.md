@@ -54,4 +54,4 @@ You can change them in Settings.
 - The console isn't a real terminal, so `Console.ReadKey` and `Console.Clear` don't work.
 - Framework types open as "defined in metadata", there's no decompiler yet.
 
-Made with ❤️ by Abduli-mp
+Made with ❤︎⁠ by Abduli-mp
