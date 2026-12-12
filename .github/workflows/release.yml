@@ -1,0 +1,34 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux-installer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build installer
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="${GITHUB_REF_NAME#v}"; else VERSION="0.0.0-dev"; fi
+          bash scripts/build-installer.sh --version "$VERSION"
+          # stable name so ".../releases/latest/download/csharp-studio-linux-x64.run" always works
+          cp artifacts/csharp-studio-$VERSION-linux-x64.run artifacts/csharp-studio-linux-x64.run
+          (cd artifacts && sha256sum csharp-studio-linux-x64.run > csharp-studio-linux-x64.run.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-installer
+          path: artifacts/*.run
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: |
+            artifacts/*.run
+            artifacts/*.sha256

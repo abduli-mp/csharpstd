@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CSharp Studio
+Comment=Lightweight C# IDE
+Exec=csharp-studio
+Terminal=false
+Categories=Development;IDE;
+StartupWMClass=CSharpStudio

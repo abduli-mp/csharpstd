@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ae="using:AvaloniaEdit"
+  xmlns:ctl="using:CSharpStudio.Controls"
+  x:Class="CSharpStudio.Controls.OutputPanel">
+  <Grid RowDefinitions="*,Auto">
+    <ae:TextEditor x:Name="OutputView" Grid.Row="0" IsReadOnly="True" ShowLineNumbers="False"
+      WordWrap="True" Padding="8,4"
+      HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" />
+    <Border Grid.Row="1" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0"
+      Padding="8,3">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <ctl:LucideIcon Kind="Terminal" Width="14" Height="14" Margin="0,0,8,0"
+          TextElement.Foreground="{DynamicResource SecondaryBrush}" />
+        <TextBox x:Name="InputBox" Grid.Column="1" BorderThickness="0" Background="Transparent"
+          MinHeight="24" Padding="0,2" KeyDown="OnInputKeyDown" />
+        <Button Grid.Column="2" Classes="tool" Padding="6,3" ToolTip.Tip="Clear output"
+          Click="OnClearClicked">
+          <ctl:LucideIcon Kind="Trash" Width="14" Height="14" />
+        </Button>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>
