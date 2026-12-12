@@ -43,9 +43,21 @@ fi
 
 tar -C "$STAGE/payload" -czf "$STAGE/payload.tar.gz" .
 
-sed -e "s/@VERSION@/$VERSION/" -e "s/@ARCH@/$ARCH/" "$ROOT/packaging/installer-header.sh" > "$OUT"
+tr -d '\r' < "$ROOT/packaging/installer-header.sh" \
+  | sed -e "s/@VERSION@/$VERSION/" -e "s/@ARCH@/$ARCH/" > "$OUT"
+
+# The payload must start on its own line, so the header has to end with a newline.
+if [ -n "$(tail -c1 "$OUT")" ]; then echo >> "$OUT"; fi
+
+# Fail the build early if the marker line is missing or malformed.
+grep -qx '__PAYLOAD_BELOW__' "$OUT" || { echo "Installer header has no __PAYLOAD_BELOW__ line" >&2; exit 1; }
+
 cat "$STAGE/payload.tar.gz" >> "$OUT"
 chmod +x "$OUT"
+
+# Self-test: the payload must be readable exactly the way the installer reads it.
+N="$(grep -a -n '^__PAYLOAD_BELOW__$' "$OUT" | head -n1 | cut -d: -f1)"
+tail -n +"$((N + 1))" "$OUT" | tar -tz > /dev/null
 
 ( cd "$ROOT/artifacts" && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256" )
 echo "Created $OUT ($(du -h "$OUT" | cut -f1))"
