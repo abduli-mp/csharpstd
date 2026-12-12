@@ -1,46 +1,57 @@
 # CSharp Studio
 
-A lightweight, Linux-first C# IDE written in C# (.NET 10, Avalonia UI, AvaloniaEdit + TextMate, Roslyn).
+A small C# editor for Linux and Windows. It's built with Avalonia and Roslyn, and I started it because the big IDEs are slow on my laptop.
 
-> **Status: first demo, written without access to a .NET SDK.** The code has not been compiled or run by its
-> author. Expect a few compile errors on the first `dotnet build` (API names, package versions). Paste them
-> back and they are quick to fix. Everything below describes what the code is designed to do, not what has been verified.
+It's early. Things will be rough.
 
-## Requirements
-* .NET 10 SDK (the IDE itself and the projects it builds)
-* Linux: fontconfig, libX11, libICU (Fedora: `sudo dnf install dotnet-sdk-10.0`; Ubuntu: `sudo apt install dotnet-sdk-10.0`)
-* Windows 11: .NET 10 SDK
+## What it does
 
-## Build and run
+- Open or create C# console projects (`.csproj`, `.sln`)
+- Syntax highlighting, completion, error squiggles, go to definition, find references, formatting
+- Build and run with a built-in console, including `Console.ReadLine`
+- NuGet packages and project references through the `dotnet` CLI
+- Dark and light themes, remembers your last session
+
+## Install (Linux)
+
 ```bash
-dotnet restore
-dotnet build
-dotnet run --project src/CSharpStudio
-dotnet test
+curl -fL -o csharp-studio.run https://github.com/abduli-mp/csharp-studio/releases/latest/download/csharp-studio-linux-x64.run
+chmod +x csharp-studio.run
+./csharp-studio.run
 ```
-If restore fails on a package version, change the floating versions in `src/CSharpStudio/CSharpStudio.csproj`
-(`Avalonia 11.3.*`, `AvaloniaEdit 11.3.*`, `Microsoft.CodeAnalysis 4.12.0`) to versions that exist on nuget.org.
 
-## Features (by roadmap phase)
-| Phase | Implemented in code |
+The installer sets up the system libraries and the .NET SDK if you don't have them. It installs into your home folder, no root needed except for the libraries. `./csharp-studio.run --help` lists the options. To remove it, run `./csharp-studio.run --uninstall`.
+
+Works on Ubuntu, Debian, Fedora, Arch and openSUSE style distros. Alpine isn't supported.
+
+## Build from source
+
+You need the .NET 10 SDK.
+
+```bash
+git clone https://github.com/abduli-mp/csharp-studio.git
+cd csharp-studio
+dotnet run --project src/CSharpStudio
+```
+
+Tests: `dotnet test`
+
+## Shortcuts
+
+| | |
 |---|---|
-| 1 Core | Main window, lazy explorer tree, AvaloniaEdit + TextMate C# highlighting, tabs, open/save, create console projects, build, run, live stdout/stderr, stop |
-| 2 Editor | New C# files, dirty marker, find/replace bar, configurable shortcuts, C# auto-indent, bracket matching, Roslyn formatting |
-| 3 Roslyn | Completion, live debounced diagnostics (squiggles + Problems), signature help, hover, go to definition, find references |
-| 4 Projects | Open .csproj/.sln/.slnx (several projects at once), NuGet add/remove/list/search via `dotnet`, project references, SDK detection, Debug/Release |
-| 5 Execution | Build only, run, stdin line input (Ctrl+D = EOF), stop (kills process tree), build error list |
-| 6 Settings | Dark/Light theme, font, size, tab width, shortcuts, recent projects, session restore (`~/.config/CSharpStudio/settings.json`) |
-| 7 Platforms | `scripts/publish-linux.sh` (tar.gz, .deb, per-user installer), `scripts/publish-windows.ps1` |
+| F5 | Run |
+| Ctrl+Shift+B | Build |
+| F12 | Go to definition |
+| Ctrl+Space | Completion |
+| Ctrl+F / Ctrl+H | Find / replace |
 
-## Default shortcuts
-Ctrl+Shift+N new project · Ctrl+Shift+O open · Ctrl+N new file · Ctrl+S / Ctrl+Shift+S save · Ctrl+W close tab ·
-Ctrl+F find · Ctrl+H replace · Shift+Alt+F format · F12 definition · Shift+F12 references · Ctrl+Space completion ·
-Ctrl+Shift+Space signature help · Ctrl+Shift+B build · F5 run · Shift+F5 stop · Ctrl+, settings
+You can change them in Settings.
 
-## Known limitations
-* IntelliSense uses the newest installed .NET reference pack, not the project's own target framework.
-* NuGet types resolve only after a restore (`obj/project.assets.json` must exist); they refresh after each build.
-* External file changes are not watched; Roslyn sees what is in the editor or was read when the project opened.
-* Go to Definition for framework types reports "defined in metadata" (no decompiler).
-* Bracket matching ignores strings and comments.
-* No debugger.
+## Known gaps
+
+- No debugger.
+- The console isn't a real terminal, so `Console.ReadKey` and `Console.Clear` don't work.
+- Framework types open as "defined in metadata", there's no decompiler yet.
+
+Made with ❤️ by Abduli-mp
