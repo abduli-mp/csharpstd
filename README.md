@@ -1,9 +1,8 @@
-![C#Studio](public/C#S_logo.png) **C#Studio Website**
+![C#Studio](public/logo.png) **C#Studio Website**
  
 <p>The official website and download page for C#Studio, a small C# editor for Linux and Windows.</p>
  
-**Website:** [YOUR-DOMAIN.com](https://YOUR-DOMAIN.com)
-**Download:** [YOUR-DOMAIN.com/download](https://YOUR-DOMAIN.com/download)
+**Website:** [C#Studio](https://csharpstd.pages.dev/)
  
 ## Overview
  
