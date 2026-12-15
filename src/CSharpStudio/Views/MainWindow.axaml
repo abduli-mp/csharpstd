@@ -1,14 +1,19 @@
-<Window xmlns="https://github.com/avaloniaui"
+<Window
+  xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:ae="using:AvaloniaEdit"
   xmlns:ctl="using:CSharpStudio.Controls"
+  xmlns:term="using:CSharpStudio.Terminal"
+  Icon="avares://CSharpStudio/Assets/app.png"
   x:Class="CSharpStudio.Views.MainWindow"
   Title="{Binding WindowTitle}"
-  Width="1280" Height="800" MinWidth="820" MinHeight="520"
-  Background="{DynamicResource BgBrush}">
-
+  Width="1280"
+  Height="800"
+  MinWidth="820"
+  MinHeight="520"
+  Background="{DynamicResource BgBrush}"
+>
   <Grid RowDefinitions="Auto,Auto,*,Auto">
-
     <!-- Menu -->
     <Menu x:Name="MainMenu" Grid.Row="0" Background="{DynamicResource SurfaceBrush}">
       <MenuItem Header="_File">
@@ -63,65 +68,75 @@
         <MenuItem Header="Close Startup Project" Tag="CloseProject" Click="OnCommand" />
       </MenuItem>
       <MenuItem Header="_Tools">
+        <MenuItem Header="New Terminal" Tag="NewTerminal" Click="OnCommand" />
+        <MenuItem Header="Install .NET SDK…" Tag="InstallSdk" Click="OnCommand" />
         <MenuItem Header="Settings…" Tag="Settings" Click="OnCommand" />
         <MenuItem Header="About CSharp Studio" Tag="About" Click="OnCommand" />
       </MenuItem>
     </Menu>
 
     <!-- Toolbar -->
-    <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}"
-      BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,1" Padding="8,3">
-      <StackPanel Orientation="Horizontal" Spacing="2">
-        <Button Classes="tool" Tag="NewProject" Click="OnCommand" ToolTip.Tip="New project">
-          <ctl:LucideIcon Kind="FolderPlus" />
-        </Button>
-        <Button Classes="tool" Tag="OpenProject" Click="OnCommand"
-          ToolTip.Tip="Open project or solution">
-          <ctl:LucideIcon Kind="FolderOpen" />
-        </Button>
-        <Button Classes="tool" Tag="Save" Click="OnCommand" ToolTip.Tip="Save">
-          <ctl:LucideIcon Kind="Save" />
-        </Button>
+    <Border
+      Grid.Row="1"
+      Background="{DynamicResource SurfaceBrush}"
+      BorderBrush="{DynamicResource LineBrush}"
+      BorderThickness="0,1,0,1"
+      Padding="8,3"
+    >
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <Button
+          Classes="tool"
+          Content="Build"
+          Tag="Build"
+          Click="OnCommand"
+          IsEnabled="{Binding CanBuild}"
+        />
+        <Button
+          Classes="tool run"
+          Content="Run"
+          Tag="Run"
+          Click="OnCommand"
+          IsEnabled="{Binding CanRun}"
+        />
+        <Button
+          Classes="tool"
+          Content="Stop"
+          Tag="Stop"
+          Click="OnCommand"
+          IsEnabled="{Binding CanStop}"
+        />
         <Rectangle Width="1" Fill="{DynamicResource LineBrush}" Margin="8,3" />
-        <Button Classes="tool" Tag="Build" Click="OnCommand" IsEnabled="{Binding CanBuild}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <ctl:LucideIcon Kind="Hammer" />
-            <TextBlock Text="Build" />
-          </StackPanel>
-        </Button>
-        <Button Classes="tool run" Tag="Run" Click="OnCommand" IsEnabled="{Binding CanRun}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <ctl:LucideIcon Kind="Play" />
-            <TextBlock Text="Run" />
-          </StackPanel>
-        </Button>
-        <Button Classes="tool" Tag="Stop" Click="OnCommand" IsEnabled="{Binding CanStop}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <ctl:LucideIcon Kind="Square" Width="14" Height="14" />
-            <TextBlock Text="Stop" />
-          </StackPanel>
-        </Button>
-        <Rectangle Width="1" Fill="{DynamicResource LineBrush}" Margin="8,3" />
-        <TextBlock Text="Project" Classes="dim" VerticalAlignment="Center" Margin="2,0,2,0" />
-        <ComboBox ItemsSource="{Binding Projects}" SelectedItem="{Binding StartupProject}"
-          MinWidth="150" MinHeight="26" Padding="8,2" FontSize="12" />
-        <ComboBox ItemsSource="{Binding Configurations}" SelectedItem="{Binding Configuration}"
-          MinWidth="92" MinHeight="26" Padding="8,2" FontSize="12" />
-        <Rectangle Width="1" Fill="{DynamicResource LineBrush}" Margin="8,3" />
-        <Button Classes="tool" Tag="Settings" Click="OnCommand" ToolTip.Tip="Settings">
-          <ctl:LucideIcon Kind="Settings" />
-        </Button>
+        <ComboBox
+          ItemsSource="{Binding Projects}"
+          SelectedItem="{Binding StartupProject}"
+          MinWidth="150"
+          MinHeight="26"
+          Padding="8,2"
+          FontSize="12"
+        />
+        <ComboBox
+          ItemsSource="{Binding Configurations}"
+          SelectedItem="{Binding Configuration}"
+          MinWidth="92"
+          MinHeight="26"
+          Padding="8,2"
+          FontSize="12"
+        />
       </StackPanel>
     </Border>
 
     <!-- Workbench -->
     <Grid Grid.Row="2" ColumnDefinitions="260,4,*">
-
       <!-- Explorer -->
       <Grid Grid.Column="0" RowDefinitions="Auto,*" Background="{DynamicResource SurfaceBrush}">
-        <TextBlock Grid.Row="0" Text="EXPLORER" Classes="caption" />
-        <TreeView x:Name="Explorer" Grid.Row="1" ItemsSource="{Binding Roots}"
-          Background="Transparent" Padding="2,0" DoubleTapped="OnExplorerDoubleTapped">
+        <TreeView
+          x:Name="Explorer"
+          Grid.Row="1"
+          ItemsSource="{Binding Roots}"
+          Background="Transparent"
+          Padding="2,0"
+          DoubleTapped="OnExplorerDoubleTapped"
+        >
           <TreeView.Styles>
             <Style Selector="TreeViewItem">
               <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
@@ -130,10 +145,17 @@
           <TreeView.ItemTemplate>
             <TreeDataTemplate ItemsSource="{Binding Children}">
               <StackPanel Orientation="Horizontal" Spacing="6">
-                <ctl:LucideIcon Kind="{Binding IconKind}" Width="14" Height="14"
-                  TextElement.Foreground="{DynamicResource DimBrush}" />
-                <TextBlock Text="{Binding Name}" Classes.root="{Binding IsProjectRoot}"
-                  Classes.dim="{Binding IsDim}" />
+                <ctl:LucideIcon
+                  Kind="{Binding IconKind}"
+                  Width="14"
+                  Height="14"
+                  TextElement.Foreground="{DynamicResource DimBrush}"
+                />
+                <TextBlock
+                  Text="{Binding Name}"
+                  Classes.root="{Binding IsProjectRoot}"
+                  Classes.dim="{Binding IsDim}"
+                />
               </StackPanel>
             </TreeDataTemplate>
           </TreeView.ItemTemplate>
@@ -155,12 +177,16 @@
 
       <!-- Editor + panels -->
       <Grid x:Name="RightGrid" Grid.Column="2" RowDefinitions="*,4,230">
-
         <Grid Grid.Row="0" RowDefinitions="Auto,Auto,*">
-          <ListBox x:Name="TabStrip" Grid.Row="0" Classes="tabs"
-            ItemsSource="{Binding Tabs}" SelectedItem="{Binding ActiveTab, Mode=TwoWay}"
+          <ListBox
+            x:Name="TabStrip"
+            Grid.Row="0"
+            Classes="tabs"
+            ItemsSource="{Binding Tabs}"
+            SelectedItem="{Binding ActiveTab, Mode=TwoWay}"
             ScrollViewer.HorizontalScrollBarVisibility="Auto"
-            ScrollViewer.VerticalScrollBarVisibility="Disabled">
+            ScrollViewer.VerticalScrollBarVisibility="Disabled"
+          >
             <ListBox.ItemsPanel>
               <ItemsPanelTemplate>
                 <StackPanel Orientation="Horizontal" />
@@ -170,9 +196,13 @@
               <DataTemplate>
                 <StackPanel Orientation="Horizontal" Spacing="4">
                   <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
-                  <TextBlock Text="●" FontSize="9" VerticalAlignment="Center"
+                  <TextBlock
+                    Text="●"
+                    FontSize="9"
+                    VerticalAlignment="Center"
                     IsVisible="{Binding IsDirty}"
-                    Foreground="{DynamicResource AccentBrush}" />
+                    Foreground="{DynamicResource AccentBrush}"
+                  />
                   <Button Classes="closetab" Click="OnCloseTabClicked" ToolTip.Tip="Close">
                     <ctl:LucideIcon Kind="X" Width="12" Height="12" />
                   </Button>
@@ -182,24 +212,44 @@
           </ListBox>
 
           <!-- Find / replace bar -->
-          <Border x:Name="FindBar" Grid.Row="1" IsVisible="False"
+          <Border
+            x:Name="FindBar"
+            Grid.Row="1"
+            IsVisible="False"
             Background="{DynamicResource SurfaceBrush}"
-            BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="8,5">
+            BorderBrush="{DynamicResource LineBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="8,5"
+          >
             <StackPanel Spacing="4">
               <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBox x:Name="FindBox" Width="260" MinHeight="26" Padding="6,2" Watermark="Find"
-                  KeyDown="OnFindKeyDown" />
+                <TextBox
+                  x:Name="FindBox"
+                  Width="260"
+                  MinHeight="26"
+                  Padding="6,2"
+                  Watermark="Find"
+                  KeyDown="OnFindKeyDown"
+                />
                 <Button Classes="tool" Content="Prev" Click="OnFindPrev" />
                 <Button Classes="tool" Content="Next" Click="OnFindNext" />
                 <CheckBox x:Name="MatchCaseBox" Content="Match case" FontSize="12" />
-                <Button Classes="tool" Click="OnFindClose" ToolTip.Tip="Close">
-                  <ctl:LucideIcon Kind="X" Width="14" Height="14" />
-                </Button>
+                <Button Classes="tool" Content="✕" Click="OnFindClose" />
               </StackPanel>
-              <StackPanel x:Name="ReplaceRow" Orientation="Horizontal" Spacing="6" IsVisible="False">
-                <TextBox x:Name="ReplaceBox" Width="260" MinHeight="26" Padding="6,2"
+              <StackPanel
+                x:Name="ReplaceRow"
+                Orientation="Horizontal"
+                Spacing="6"
+                IsVisible="False"
+              >
+                <TextBox
+                  x:Name="ReplaceBox"
+                  Width="260"
+                  MinHeight="26"
+                  Padding="6,2"
                   Watermark="Replace with"
-                  KeyDown="OnFindKeyDown" />
+                  KeyDown="OnFindKeyDown"
+                />
                 <Button Classes="tool" Content="Replace" Click="OnReplace" />
                 <Button Classes="tool" Content="Replace all" Click="OnReplaceAll" />
               </StackPanel>
@@ -207,24 +257,34 @@
           </Border>
 
           <Grid Grid.Row="2">
-            <ae:TextEditor x:Name="CodeEditor" IsVisible="{Binding HasTabs}"
-              HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
-              Padding="4,2" />
-            <StackPanel IsVisible="{Binding HasNoTabs}" HorizontalAlignment="Center"
-              VerticalAlignment="Center" Spacing="6">
-              <TextBlock Text="CSharp Studio" FontSize="20" FontWeight="SemiBold"
-                HorizontalAlignment="Center" />
-              <TextBlock Classes="dim" HorizontalAlignment="Center"
-                Text="Create a console project (Ctrl+Shift+N) or open a .csproj / .sln (Ctrl+Shift+O)." />
-            </StackPanel>
+            <ae:TextEditor
+              x:Name="CodeEditor"
+              IsVisible="{Binding HasTabs}"
+              HorizontalScrollBarVisibility="Auto"
+              VerticalScrollBarVisibility="Auto"
+              Padding="4,2"
+            />
+            <TextBlock
+              IsVisible="{Binding HasNoTabs}"
+              Classes="dim"
+              Margin="16,12"
+              Text="Ctrl+Shift+N  new project    Ctrl+Shift+O  open project"
+            />
 
-            <Popup x:Name="HoverPopup" Placement="BottomEdgeAlignedLeft"
-              IsLightDismissEnabled="False">
+            <Popup
+              x:Name="HoverPopup"
+              Placement="BottomEdgeAlignedLeft"
+              IsLightDismissEnabled="False"
+            >
               <Border Classes="tip" IsHitTestVisible="False">
                 <TextBlock x:Name="HoverText" MaxWidth="640" TextWrapping="Wrap" FontSize="12" />
               </Border>
             </Popup>
-            <Popup x:Name="SigPopup" Placement="BottomEdgeAlignedLeft" IsLightDismissEnabled="False">
+            <Popup
+              x:Name="SigPopup"
+              Placement="BottomEdgeAlignedLeft"
+              IsLightDismissEnabled="False"
+            >
               <Border Classes="tip" IsHitTestVisible="False">
                 <TextBlock x:Name="SigText" FontSize="12" />
               </Border>
@@ -234,35 +294,29 @@
 
         <GridSplitter Grid.Row="1" ResizeDirection="Rows" Height="4" />
 
-        <!-- Bottom panel: Output (console) | Problems | Build | References -->
+        <!-- Bottom panel -->
         <TabControl x:Name="BottomTabs" Grid.Row="2" Classes="panel">
-
-          <TabItem>
-            <TabItem.Header>
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <ctl:LucideIcon Kind="Terminal" Width="14" Height="14" />
-                <TextBlock Text="Output" />
-              </StackPanel>
-            </TabItem.Header>
+          <TabItem Header="Output">
             <ctl:OutputPanel x:Name="OutputHost" />
           </TabItem>
 
-          <TabItem>
-            <TabItem.Header>
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <ctl:LucideIcon Kind="CircleAlert" Width="14" Height="14" />
-                <TextBlock Text="{Binding ProblemsHeader}" />
-              </StackPanel>
-            </TabItem.Header>
-            <ListBox x:Name="ProblemList" Classes="results" ItemsSource="{Binding Problems}"
-              DoubleTapped="OnLocationDoubleTapped">
+          <TabItem Header="{Binding ProblemsHeader}">
+            <ListBox
+              x:Name="ProblemList"
+              Classes="results"
+              ItemsSource="{Binding Problems}"
+              DoubleTapped="OnLocationDoubleTapped"
+            >
               <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Text="●" Classes.error="{Binding IsError}"
-                      Classes.warning="{Binding IsWarning}" />
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock
+                      Text="{Binding Kind}"
+                      Width="52"
+                      Classes.error="{Binding IsError}"
+                      Classes.warning="{Binding IsWarning}"
+                    />
                     <TextBlock Text="{Binding Message}" />
-                    <TextBlock Text="{Binding Code}" Classes="dim" />
                     <TextBlock Text="{Binding Where}" Classes="dim" />
                   </StackPanel>
                 </DataTemplate>
@@ -270,22 +324,23 @@
             </ListBox>
           </TabItem>
 
-          <TabItem>
-            <TabItem.Header>
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <ctl:LucideIcon Kind="Hammer" Width="14" Height="14" />
-                <TextBlock Text="{Binding BuildHeader}" />
-              </StackPanel>
-            </TabItem.Header>
-            <ListBox x:Name="BuildList" Classes="results" ItemsSource="{Binding BuildErrors}"
-              DoubleTapped="OnLocationDoubleTapped">
+          <TabItem Header="{Binding BuildHeader}">
+            <ListBox
+              x:Name="BuildList"
+              Classes="results"
+              ItemsSource="{Binding BuildErrors}"
+              DoubleTapped="OnLocationDoubleTapped"
+            >
               <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Text="●" Classes.error="{Binding IsError}"
-                      Classes.warning="{Binding IsWarning}" />
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock
+                      Text="{Binding Kind}"
+                      Width="52"
+                      Classes.error="{Binding IsError}"
+                      Classes.warning="{Binding IsWarning}"
+                    />
                     <TextBlock Text="{Binding Message}" />
-                    <TextBlock Text="{Binding Code}" Classes="dim" />
                     <TextBlock Text="{Binding Where}" Classes="dim" />
                   </StackPanel>
                 </DataTemplate>
@@ -293,15 +348,13 @@
             </ListBox>
           </TabItem>
 
-          <TabItem>
-            <TabItem.Header>
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <ctl:LucideIcon Kind="Search" Width="14" Height="14" />
-                <TextBlock Text="{Binding ReferencesHeader}" />
-              </StackPanel>
-            </TabItem.Header>
-            <ListBox x:Name="ReferenceList" Classes="results" ItemsSource="{Binding References}"
-              DoubleTapped="OnLocationDoubleTapped">
+          <TabItem Header="{Binding ReferencesHeader}">
+            <ListBox
+              x:Name="ReferenceList"
+              Classes="results"
+              ItemsSource="{Binding References}"
+              DoubleTapped="OnLocationDoubleTapped"
+            >
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <StackPanel Orientation="Horizontal" Spacing="10">
@@ -313,20 +366,31 @@
             </ListBox>
           </TabItem>
 
+          <TabItem Header="Terminal">
+            <term:TerminalView x:Name="Terminal" />
+          </TabItem>
         </TabControl>
       </Grid>
     </Grid>
 
     <!-- Status bar -->
-    <Border Grid.Row="3" Background="{DynamicResource SurfaceBrush}"
-      BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="10,3">
+    <Border
+      Grid.Row="3"
+      Background="{DynamicResource SurfaceBrush}"
+      BorderBrush="{DynamicResource LineBrush}"
+      BorderThickness="0,1,0,0"
+      Padding="10,3"
+    >
       <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Grid.Column="0" Text="{Binding Status}" FontSize="12"
-          TextTrimming="CharacterEllipsis" />
+        <TextBlock
+          Grid.Column="0"
+          Text="{Binding Status}"
+          FontSize="12"
+          TextTrimming="CharacterEllipsis"
+        />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16">
           <TextBlock Text="{Binding Position}" Classes="dim" FontSize="12" />
           <TextBlock Text="{Binding SdkText}" Classes="dim" FontSize="12" />
-          <TextBlock Text="{Binding Configuration}" Classes="dim" FontSize="12" />
         </StackPanel>
       </Grid>
     </Border>

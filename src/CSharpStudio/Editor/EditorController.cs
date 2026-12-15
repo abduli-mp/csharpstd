@@ -44,17 +44,27 @@ public sealed class EditorController : IDisposable
     EditorTabViewModel? _tab;
     TextDocument? _hooked;
     CompletionWindow? _completion;
-    CancellationTokenSource? _diagCts, _completionCts, _sigCts, _hoverCts;
+    CancellationTokenSource? _diagCts,
+        _completionCts,
+        _sigCts,
+        _hoverCts;
     Point _hoverPoint;
     Palette _palette = Palettes.Dark;
+    string _completionMode = "Auto";
     bool _syncPending;
     int _revision;
 
     public event Action<IReadOnlyList<DiagnosticItem>, string>? DiagnosticsUpdated;
     public event Action<int, int>? CaretMoved;
 
-    public EditorController(TextEditor editor, RoslynService roslyn,
-        Popup hoverPopup, TextBlock hoverText, Popup sigPopup, TextBlock sigText)
+    public EditorController(
+        TextEditor editor,
+        RoslynService roslyn,
+        Popup hoverPopup,
+        TextBlock hoverText,
+        Popup sigPopup,
+        TextBlock sigText
+    )
     {
         _editor = editor;
         _roslyn = roslyn;
@@ -84,8 +94,16 @@ public sealed class EditorController : IDisposable
         textView.PointerExited += (_, _) => HideHover();
         textView.ScrollOffsetChanged += (_, _) => HideHover();
 
-        _syncTimer.Tick += (_, _) => { _syncTimer.Stop(); _ = RunDiagnosticsAsync(); };
-        _hoverTimer.Tick += (_, _) => { _hoverTimer.Stop(); _ = ShowHoverAsync(_hoverPoint); };
+        _syncTimer.Tick += (_, _) =>
+        {
+            _syncTimer.Stop();
+            _ = RunDiagnosticsAsync();
+        };
+        _hoverTimer.Tick += (_, _) =>
+        {
+            _hoverTimer.Stop();
+            _ = ShowHoverAsync(_hoverPoint);
+        };
 
         _hoverPopup.PlacementTarget = textView;
         _sigPopup.PlacementTarget = textView;
@@ -116,6 +134,8 @@ public sealed class EditorController : IDisposable
         _diagnostics.SetColors(_palette.Error, _palette.Warning);
         _brackets.SetColor(_palette.Accent);
         _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Selection);
+
+        _completionMode = settings.Completion;
     }
 
     public void Attach(EditorTabViewModel? tab)
@@ -123,7 +143,8 @@ public sealed class EditorController : IDisposable
         FlushSync();
         CloseTransient();
 
-        if (_hooked != null) _hooked.TextChanged -= OnTextChanged;
+        if (_hooked != null)
+            _hooked.TextChanged -= OnTextChanged;
         _hooked = null;
         _tab = tab;
         _diagnostics.Segments = null;
@@ -160,7 +181,17 @@ public sealed class EditorController : IDisposable
     void SetGrammar(string path)
     {
         var ext = Path.GetExtension(path).ToLowerInvariant();
-        if (ext is ".csproj" or ".props" or ".targets" or ".axaml" or ".xaml" or ".config" or ".slnx" or ".resx")
+        if (
+            ext
+            is ".csproj"
+                or ".props"
+                or ".targets"
+                or ".axaml"
+                or ".xaml"
+                or ".config"
+                or ".slnx"
+                or ".resx"
+        )
             ext = ".xml";
         try
         {
@@ -176,7 +207,8 @@ public sealed class EditorController : IDisposable
     public void GoTo(int line, int column)
     {
         var doc = _editor.Document;
-        if (doc == null || doc.LineCount == 0) return;
+        if (doc == null || doc.LineCount == 0)
+            return;
         line = Math.Clamp(line, 1, doc.LineCount);
         column = Math.Max(1, column);
         _editor.TextArea.Caret.Position = new TextViewPosition(line, column);
@@ -201,7 +233,8 @@ public sealed class EditorController : IDisposable
     /// <summary>Pushes pending editor text into Roslyn. Cheap; called before every language query.</summary>
     void FlushSync()
     {
-        if (!_syncPending || _tab is not { IsCSharp: true } tab) return;
+        if (!_syncPending || _tab is not { IsCSharp: true } tab)
+            return;
         _syncPending = false;
         _roslyn.SetText(tab.FilePath, tab.Document.Text);
     }
@@ -209,7 +242,8 @@ public sealed class EditorController : IDisposable
     async Task RunDiagnosticsAsync()
     {
         var tab = _tab;
-        if (tab is not { IsCSharp: true }) return;
+        if (tab is not { IsCSharp: true })
+            return;
 
         FlushSync();
         _diagCts?.Cancel();
@@ -219,8 +253,12 @@ public sealed class EditorController : IDisposable
 
         try
         {
-            var items = await Task.Run(() => _roslyn.GetDiagnosticsAsync(path, cts.Token), cts.Token);
-            if (cts.IsCancellationRequested || _tab != tab || revision != _revision) return;
+            var items = await Task.Run(
+                () => _roslyn.GetDiagnosticsAsync(path, cts.Token),
+                cts.Token
+            );
+            if (cts.IsCancellationRequested || _tab != tab || revision != _revision)
+                return;
 
             ApplyDiagnostics(tab.Document, items);
             DiagnosticsUpdated?.Invoke(items, path);
@@ -242,14 +280,16 @@ public sealed class EditorController : IDisposable
             {
                 var start = Math.Clamp(d.Start, 0, length - 1);
                 var len = Math.Clamp(Math.Max(1, d.Length), 1, length - start);
-                segments.Add(new DiagnosticSegment
-                {
-                    StartOffset = start,
-                    Length = len,
-                    Severity = d.Severity,
-                    Id = d.Id,
-                    Message = d.Message,
-                });
+                segments.Add(
+                    new DiagnosticSegment
+                    {
+                        StartOffset = start,
+                        Length = len,
+                        Severity = d.Severity,
+                        Id = d.Id,
+                        Message = d.Message,
+                    }
+                );
             }
         }
         _diagnostics.Segments = segments;
@@ -260,43 +300,63 @@ public sealed class EditorController : IDisposable
 
     public void TriggerCompletion() => _ = ShowCompletionAsync(null, manual: true);
 
+    static bool IsIdentifierChar(char c) => char.IsLetterOrDigit(c) || c == '_';
+
     void OnTextEntering(object? sender, TextInputEventArgs e)
     {
-        // Typing a closing character right before an identical one just moves past it
-        // (so typing ")" over an auto-inserted ")" does not produce "))").
-        if (_completion == null && e.Text is { Length: 1 } t && t[0] is ')' or ']' or '}' or '"' or '\'')
+        if (e.Text is not { Length: > 0 } text)
+            return;
+        var c = text[0];
+
+        // Typing a closing character over an auto-inserted one just steps over it.
+        if (_completion == null && text.Length == 1 && c is ')' or ']' or '}' or '"' or '\'')
         {
             var d = _editor.Document;
             var o = _editor.CaretOffset;
-            if (o < d.TextLength && d.GetCharAt(o) == t[0])
+            if (o < d.TextLength && d.GetCharAt(o) == c)
             {
                 _editor.CaretOffset = o + 1;
-                e.Handled = true; // swallow the typed character
+                e.Handled = true;
                 return;
             }
         }
 
-        if (e.Text is { Length: > 0 } text && _completion != null)
-        {
-            var c = text[0];
-            if (!char.IsLetterOrDigit(c) && c != '_')
-                _completion.CompletionList.RequestInsertion(e);
-        }
+        // Never insert anything by accident: typing a non-word character only closes the list.
+        if (_completion != null && !IsIdentifierChar(c))
+            _completion.Close();
     }
 
     void OnTextEntered(object? sender, TextInputEventArgs e)
     {
-        if (e.Text is not { Length: > 0 } text) return;
+        if (e.Text is not { Length: > 0 } text)
+            return;
         var c = text[0];
 
-        if (c == '.' || ((char.IsLetter(c) || c == '_') && _completion == null))
-            _ = ShowCompletionAsync(c, manual: false);
+        if (_completionMode == "Auto" && _completion == null)
+        {
+            if (c == '.')
+                _ = ShowCompletionAsync(c, manual: false);
+            else if ((char.IsLetter(c) || c == '_') && WordLength() >= 2)
+                _ = ShowCompletionAsync(c, manual: false);
+        }
 
-        if (c is '(' or ',') _ = ShowSignatureAsync();
-        else if (c == ')') CloseSignature();
+        if (c is '(' or ',')
+            _ = ShowSignatureAsync();
+        else if (c == ')')
+            CloseSignature();
 
         if (_tab?.IsCSharp == true && c is '(' or '[' or '{' or '"' or '\'')
             AutoClose(c);
+    }
+
+    int WordLength()
+    {
+        var doc = _editor.Document;
+        var caret = _editor.CaretOffset;
+        var n = 0;
+        while (n < 3 && caret - 1 - n >= 0 && IsIdentifierChar(doc.GetCharAt(caret - 1 - n)))
+            n++;
+        return n;
     }
 
     /// <summary>Inserts the matching closing character after an opening one and keeps the caret between them.</summary>
@@ -310,14 +370,22 @@ public sealed class EditorController : IDisposable
         if (open is '"' or '\'')
         {
             // Don't pair quotes inside words (don't, it's) or right before an identifier.
-            if (char.IsLetterOrDigit(prev) || char.IsLetterOrDigit(next)) return;
+            if (char.IsLetterOrDigit(prev) || char.IsLetterOrDigit(next))
+                return;
         }
         else if (char.IsLetterOrDigit(next))
         {
             return;
         }
 
-        var close = open switch { '(' => ")", '[' => "]", '{' => "}", '"' => "\"", _ => "'" };
+        var close = open switch
+        {
+            '(' => ")",
+            '[' => "]",
+            '{' => "}",
+            '"' => "\"",
+            _ => "'",
+        };
         doc.Insert(caret, close);
         _editor.CaretOffset = caret; // keep the caret between the pair
     }
@@ -325,10 +393,12 @@ public sealed class EditorController : IDisposable
     async Task ShowCompletionAsync(char? typed, bool manual)
     {
         var tab = _tab;
-        if (tab is not { IsCSharp: true }) return;
+        if (tab is not { IsCSharp: true })
+            return;
         if (_completion != null)
         {
-            if (!manual) return;
+            if (!manual)
+                return;
             _completion.Close();
         }
 
@@ -341,30 +411,51 @@ public sealed class EditorController : IDisposable
         CompletionResult? result;
         try
         {
-            result = await Task.Run(() => _roslyn.GetCompletionsAsync(path, caret, typed, manual, cts.Token), cts.Token);
+            result = await Task.Run(
+                () => _roslyn.GetCompletionsAsync(path, caret, typed, manual, cts.Token),
+                cts.Token
+            );
         }
-        catch (OperationCanceledException) { return; }
-        catch (Exception) { return; }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception)
+        {
+            return;
+        }
 
-        if (result == null || cts.IsCancellationRequested || _tab != tab || _completion != null) return;
+        if (result == null || cts.IsCancellationRequested || _tab != tab || _completion != null)
+            return;
 
         var doc = _editor.Document;
         var start = Math.Clamp(result.List.Span.Start, 0, doc.TextLength);
-        if (_editor.CaretOffset < start) return;
+        if (_editor.CaretOffset < start)
+            return;
         var prefix = doc.GetText(start, _editor.CaretOffset - start);
 
         var window = new CompletionWindow(_editor.TextArea) { StartOffset = start };
         var data = window.CompletionList.CompletionData;
-        foreach (var item in result.List.ItemsList
-                     .Where(i => prefix.Length == 0 || i.FilterText.Contains(prefix, StringComparison.OrdinalIgnoreCase))
-                     .Take(2000))
+        foreach (
+            var item in result
+                .List.ItemsList.Where(i =>
+                    prefix.Length == 0
+                    || i.FilterText.Contains(prefix, StringComparison.OrdinalIgnoreCase)
+                )
+                .Take(2000)
+        )
         {
             data.Add(new RoslynCompletionData(result, item));
         }
-        if (data.Count == 0) return;
+        if (data.Count == 0)
+            return;
 
         window.CompletionList.SelectItem(prefix);
-        window.Closed += (_, _) => { if (_completion == window) _completion = null; };
+        window.Closed += (_, _) =>
+        {
+            if (_completion == window)
+                _completion = null;
+        };
         _completion = window;
         window.Show();
     }
@@ -376,7 +467,8 @@ public sealed class EditorController : IDisposable
     async Task ShowSignatureAsync()
     {
         var tab = _tab;
-        if (tab is not { IsCSharp: true }) return;
+        if (tab is not { IsCSharp: true })
+            return;
 
         FlushSync();
         _sigCts?.Cancel();
@@ -387,35 +479,67 @@ public sealed class EditorController : IDisposable
         SignatureHelpResult? result;
         try
         {
-            result = await Task.Run(() => _roslyn.GetSignatureHelpAsync(path, caret, cts.Token), cts.Token);
+            result = await Task.Run(
+                () => _roslyn.GetSignatureHelpAsync(path, caret, cts.Token),
+                cts.Token
+            );
         }
-        catch (OperationCanceledException) { return; }
-        catch (Exception) { result = null; }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception)
+        {
+            result = null;
+        }
 
-        if (cts.IsCancellationRequested || _tab != tab) return;
-        if (result == null) { CloseSignature(); return; }
+        if (cts.IsCancellationRequested || _tab != tab)
+            return;
+        if (result == null)
+        {
+            CloseSignature();
+            return;
+        }
 
         var item = result.Items[Math.Clamp(result.ActiveItem, 0, result.Items.Count - 1)];
-        var dim = new SolidColorBrush(Color.FromArgb(0xB0, _palette.EditorForeground.R, _palette.EditorForeground.G, _palette.EditorForeground.B));
+        var dim = new SolidColorBrush(
+            Color.FromArgb(
+                0xB0,
+                _palette.EditorForeground.R,
+                _palette.EditorForeground.G,
+                _palette.EditorForeground.B
+            )
+        );
         var inlines = new InlineCollection { new Run(item.Prefix) { Foreground = dim } };
         for (var i = 0; i < item.Parameters.Count; i++)
         {
-            if (i > 0) inlines.Add(new Run(", ") { Foreground = dim });
+            if (i > 0)
+                inlines.Add(new Run(", ") { Foreground = dim });
             var active = i == result.ActiveParameter;
-            inlines.Add(new Run(item.Parameters[i])
-            {
-                FontWeight = active ? FontWeight.Bold : FontWeight.Normal,
-                Foreground = active ? new SolidColorBrush(_palette.Accent) : dim,
-            });
+            inlines.Add(
+                new Run(item.Parameters[i])
+                {
+                    FontWeight = active ? FontWeight.Bold : FontWeight.Normal,
+                    Foreground = active ? new SolidColorBrush(_palette.Accent) : dim,
+                }
+            );
         }
         inlines.Add(new Run(item.Suffix) { Foreground = dim });
         if (result.Items.Count > 1)
-            inlines.Add(new Run($"   {result.ActiveItem + 1}/{result.Items.Count}") { Foreground = dim, FontSize = 11 });
+            inlines.Add(
+                new Run($"   {result.ActiveItem + 1}/{result.Items.Count}")
+                {
+                    Foreground = dim,
+                    FontSize = 11,
+                }
+            );
         _sigText.Inlines = inlines;
 
         var textView = _editor.TextArea.TextView;
         var caretPos = _editor.TextArea.Caret.Position;
-        var point = textView.GetVisualPosition(caretPos, VisualYPosition.LineBottom) - textView.ScrollOffset;
+        var point =
+            textView.GetVisualPosition(caretPos, VisualYPosition.LineBottom)
+            - textView.ScrollOffset;
         _sigPopup.PlacementRect = new Rect(point.X, point.Y + 2, 1, 1);
         _sigPopup.IsOpen = true;
     }
@@ -432,7 +556,8 @@ public sealed class EditorController : IDisposable
     {
         _hoverPoint = e.GetPosition(_editor.TextArea.TextView);
         HideHover();
-        if (_tab?.IsCSharp == true) _hoverTimer.Start();
+        if (_tab?.IsCSharp == true)
+            _hoverTimer.Start();
     }
 
     void HideHover()
@@ -445,10 +570,12 @@ public sealed class EditorController : IDisposable
     async Task ShowHoverAsync(Point point)
     {
         var tab = _tab;
-        if (tab is not { IsCSharp: true }) return;
+        if (tab is not { IsCSharp: true })
+            return;
 
         var position = _editor.GetPositionFromPoint(point);
-        if (position == null) return;
+        if (position == null)
+            return;
         var offset = _editor.Document.GetOffset(position.Value.Location);
 
         var parts = new List<string>();
@@ -464,13 +591,23 @@ public sealed class EditorController : IDisposable
         var path = tab.FilePath;
         try
         {
-            var info = await Task.Run(() => _roslyn.GetQuickInfoAsync(path, offset, cts.Token), cts.Token);
-            if (info != null) parts.Add(info);
+            var info = await Task.Run(
+                () => _roslyn.GetQuickInfoAsync(path, offset, cts.Token),
+                cts.Token
+            );
+            if (info != null)
+                parts.Add(info);
         }
-        catch (OperationCanceledException) { return; }
-        catch (Exception) { /* hover is best effort */ }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception)
+        { /* hover is best effort */
+        }
 
-        if (cts.IsCancellationRequested || _tab != tab || parts.Count == 0) return;
+        if (cts.IsCancellationRequested || _tab != tab || parts.Count == 0)
+            return;
 
         _hoverText.Text = string.Join("\n\n", parts);
         _hoverPopup.PlacementRect = new Rect(point.X, point.Y + 18, 1, 1);
@@ -489,7 +626,12 @@ public sealed class EditorController : IDisposable
         {
             var doc = _editor.Document;
             var o = _editor.CaretOffset;
-            if (o > 0 && o < doc.TextLength && doc.GetCharAt(o - 1) == '{' && doc.GetCharAt(o) == '}')
+            if (
+                o > 0
+                && o < doc.TextLength
+                && doc.GetCharAt(o - 1) == '{'
+                && doc.GetCharAt(o) == '}'
+            )
             {
                 e.Handled = true;
                 using (doc.RunUpdate())
@@ -520,16 +662,18 @@ public sealed class EditorController : IDisposable
         CaretMoved?.Invoke(caret.Line, caret.Column);
 
         var doc = _editor.Document;
-        var pair = doc == null || doc.TextLength == 0
-            ? null
-            : BracketMatcher.Find(doc.GetCharAt, doc.TextLength, _editor.CaretOffset);
+        var pair =
+            doc == null || doc.TextLength == 0
+                ? null
+                : BracketMatcher.Find(doc.GetCharAt, doc.TextLength, _editor.CaretOffset);
         if (pair != _brackets.Pair)
         {
             _brackets.Pair = pair;
             _editor.TextArea.TextView.InvalidateLayer(KnownLayer.Selection);
         }
 
-        if (_sigPopup.IsOpen) _ = ShowSignatureAsync();
+        if (_sigPopup.IsOpen)
+            _ = ShowSignatureAsync();
     }
 
     void CloseTransient()
@@ -546,13 +690,15 @@ public sealed class EditorController : IDisposable
     public async Task<bool> FormatAsync()
     {
         var tab = _tab;
-        if (tab is not { IsCSharp: true }) return false;
+        if (tab is not { IsCSharp: true })
+            return false;
 
         FlushSync();
         var revision = _revision;
         var path = tab.FilePath;
         var changes = await Task.Run(() => _roslyn.FormatAsync(path, CancellationToken.None));
-        if (changes.Count == 0 || revision != _revision || _tab != tab) return false;
+        if (changes.Count == 0 || revision != _revision || _tab != tab)
+            return false;
 
         var doc = tab.Document;
         using (doc.RunUpdate())
@@ -566,21 +712,27 @@ public sealed class EditorController : IDisposable
     public async Task<DefinitionResult?> GoToDefinitionAsync()
     {
         var tab = _tab;
-        if (tab is not { IsCSharp: true }) return null;
+        if (tab is not { IsCSharp: true })
+            return null;
         FlushSync();
         var path = tab.FilePath;
         var offset = _editor.CaretOffset;
-        return await Task.Run(() => _roslyn.GoToDefinitionAsync(path, offset, CancellationToken.None));
+        return await Task.Run(() =>
+            _roslyn.GoToDefinitionAsync(path, offset, CancellationToken.None)
+        );
     }
 
     public async Task<IReadOnlyList<LocationItem>> FindReferencesAsync()
     {
         var tab = _tab;
-        if (tab is not { IsCSharp: true }) return Array.Empty<LocationItem>();
+        if (tab is not { IsCSharp: true })
+            return Array.Empty<LocationItem>();
         FlushSync();
         var path = tab.FilePath;
         var offset = _editor.CaretOffset;
-        return await Task.Run(() => _roslyn.FindReferencesAsync(path, offset, CancellationToken.None));
+        return await Task.Run(() =>
+            _roslyn.FindReferencesAsync(path, offset, CancellationToken.None)
+        );
     }
 
     public void Dispose()
@@ -591,6 +743,7 @@ public sealed class EditorController : IDisposable
         _completionCts?.Cancel();
         _sigCts?.Cancel();
         _hoverCts?.Cancel();
-        if (_hooked != null) _hooked.TextChanged -= OnTextChanged;
+        if (_hooked != null)
+            _hooked.TextChanged -= OnTextChanged;
     }
 }

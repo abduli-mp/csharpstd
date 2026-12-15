@@ -14,11 +14,14 @@ It's early. Things will be rough.
 
 ## Install (Linux)
 
-```bash
-curl -fL -o csharp-studio.run https://github.com/abduli-mp/csharp-studio/releases/latest/download/csharp-studio-linux-x64.run
-chmod +x csharp-studio.run
-./csharp-studio.run
-```
+Download from the [latest release](https://github.com/abduli-mp/csharp-studio/releases/latest):
+
+- **AppImage** (any distro): `chmod +x CSharpStudio-x86_64.AppImage && ./CSharpStudio-x86_64.AppImage`
+- **.deb** (Ubuntu, Debian, Mint): `sudo apt install ./csharp-studio_*_amd64.deb`
+- **.rpm** (Fedora, RHEL): `sudo dnf install ./csharp-studio-*.x86_64.rpm`
+
+On first start CSharp Studio offers to download the .NET SDK if you don't have it.
+If the AppImage won't start on Ubuntu 22.04 or later, install FUSE: `sudo apt install libfuse2t64`.
 
 The installer sets up the system libraries and the .NET SDK if you don't have them. It installs into your home folder, no root needed except for the libraries. `./csharp-studio.run --help` lists the options. To remove it, run `./csharp-studio.run --uninstall`.
 
